@@ -103,7 +103,7 @@ type ActionDataApi = {
   }>;
 };
 
-const PAGE_NAME = "IceBreaker";
+const PAGE_NAME = "Page d'accueil";
 const PAGE_LANGUAGES: Record<number, PageLanguage> = {
   1036: { code: "fr-FR", name: "Français (France)", isRtl: false },
 };
@@ -146,7 +146,7 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     noRecent: "Aucun IceBreaker réalisé pour le moment.",
     closeTitle: "A clôturer",
     closeDescription: "Renseignez l’activité et le commentaire, puis marquez l’IceBreaker comme fait.",
-    activityLabel: "Activité",
+    activityLabel: "Activité *",
     activityPlaceholder: "Ex. : présentation de l’équipe",
     commentLabel: "Commentaire",
     commentPlaceholder: "Ajoutez un commentaire (facultatif)",
@@ -1130,13 +1130,9 @@ function PageBody(props: GeneratedComponentProps) {
   return (
     <div style={{ ...themeToVars(BRAND_THEME), height: "100%", overflowY: "auto", boxSizing: "border-box", minHeight: 0, position: "relative", contain: "layout" }}>
       <div className={styles.root} dir={language.isRtl ? "rtl" : "ltr"}>
-        <aside className={styles.sidebar}>
-          <div className={styles.brand}>
-            <div className={styles.brandMark} aria-hidden="true">e</div>
-            <div className={styles.brandText}>
-              <Text className={styles.brandName}>{translate("appName")}</Text>
-            </div>
-          </div>
+
+        <main className={styles.main}>
+
           <header className={styles.header}>
             <div className={styles.refreshControls}>
               <Button
@@ -1152,22 +1148,7 @@ function PageBody(props: GeneratedComponentProps) {
               </Text>
             </div>
           </header>
-          <nav className={styles.nav} aria-label={translate("navLabel")}>
-            <Button appearance="transparent" className={styles.navLink} aria-current="page" icon={<HomeRegular />}>
-              {translate("navHome")}
-            </Button>
-            <Button appearance="transparent" className={styles.navLink} icon={<PeopleRegular />} onClick={() => void openEntityList("exp_speakers")}>
-              {translate("navSpeakers")}
-            </Button>
-            <Button appearance="transparent" className={styles.navLink} icon={<HistoryRegular />} onClick={() => void openEntityList("exp_icebreakerhistory")}>
-              {translate("navHistory")}
-            </Button>
-            
-          </nav>
-        </aside>
-
-        <main className={styles.main}>
-
+          
           <div className={styles.errorStack}>
             {data.errors.map((error) => <PageErrorBar key={error.operation} error={{ ...error, retry: retryLoad }} />)}
             <PageErrorBar error={action.error} />
@@ -1186,7 +1167,7 @@ function PageBody(props: GeneratedComponentProps) {
                 <div className={styles.inlineLoading}><Spinner size="tiny" label={translate("loading")} /></div>
               )}
 
-              {plannedRows.length == 0 && (
+              {plannedRows.length === 0 && (
                 <Card className={styles.panel}>
                   <div className={styles.selectionLayout}>
                     <div className={styles.wheelColumn}>
@@ -1300,7 +1281,7 @@ function PageBody(props: GeneratedComponentProps) {
                         appearance="primary"
                         className={styles.completionButton}
                         icon={action.busy && action.operation === "complete" ? <Spinner size="tiny" /> : <CheckmarkCircleRegular />}
-                        disabled={action.busy || action.error !== null || data.loading || data.errors.some((error) => error.operation !== "loadUserSettings") || closeLookup.state !== "resolved"}
+                        disabled={completionForm.activity.length === 0 || action.busy || action.error !== null || data.loading || data.errors.some((error) => error.operation !== "loadUserSettings") || closeLookup.state !== "resolved"}
                         onClick={() => void completeIceBreaker()}
                       >
                         {action.busy && action.operation === "complete" ? translate("saving") : translate("markDone")}
@@ -1311,6 +1292,40 @@ function PageBody(props: GeneratedComponentProps) {
                   )}
                 </Card>
               )}
+
+              <section className={styles.tablePanel} aria-labelledby="recent-heading">
+                <div className={styles.panelHeader}>
+                  <Text as="h2" id="recent-heading" className={styles.sectionTitle}>{translate("recentTitle")}</Text>
+                </div>
+                {completedRows.length > 0 ? (
+                  <div className={styles.tableWrap}>
+                    <table className={styles.table}>
+                      <thead>
+                        <tr>
+                          <th className={styles.tableHeadCell}>{translate("speakerColumn")}</th>
+                          <th className={styles.tableHeadCell}>{translate("dateColumn")}</th>
+                          <th className={styles.tableHeadCell}>{translate("activityColumn")}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {completedRows.map((row) => {
+                          const lookup = normalizeLookupReference(row, "_exp_speaker_value", ["exp_speakers"]);
+                          const speakerLabel = lookup.state === "resolved" ? getHistorySpeakerLabel(row) : translate("speakerUnavailable");
+                          return (
+                            <tr key={row.exp_icebreakerhistoryid}>
+                              <td className={`${styles.tableCell} ${styles.tableStrong}`}>{speakerLabel}</td>
+                              <td className={styles.tableCell}>{formatDate(row.exp_date, settings, locale)}</td>
+                              <td className={styles.tableCell}>{row.exp_activite?.trim() || "—"}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <Text className={styles.emptyState}>{translate("noRecent")}</Text>
+                )}
+              </section>
 
               {plannedRows.length > 1 && (
                 <section className={`${styles.panel} ${styles.alertPanel}`} aria-labelledby="planned-alert-heading">
